@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투자 점검 시연</title>
+<!-- 시연 화면 (journal/demo.py가 /demo로 내준다). 왼쪽에서 케이스를 고르면 오른쪽에 실제 점검 화면(check.html)이 그 케이스의 예시 기록으로 열린다. -->
+<style>
+:root{--ink:#14263b;--muted:#5d6e84;--line:#e2e8ed;--blue:#365aee;--soft:#ecf0ff}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-columns:300px minmax(0,1fr);height:100vh;color:var(--ink);background:#fff;font:14px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+h1,h2,p,ol{margin:0}
+aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+header{flex:none;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;letter-spacing:-.4px}
+.tag{display:inline-block;margin-top:5px;padding:2px 10px;border-radius:12px;background:#fff2e3;color:#8a4a0c;font-size:12px;font-weight:700}
+nav{flex:1;min-height:0;overflow:auto;padding:4px 8px 24px;scrollbar-width:thin;mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent)}
+nav h2{padding:12px 8px 4px;font-size:12px;color:var(--muted)}
+.case{scroll-margin:32px 0;display:grid;grid-template-columns:50px minmax(0,1fr);gap:6px;width:100%;padding:7px 8px;border-radius:9px;text-align:left}
+.case:hover{background:#f4f7fa}
+.case b{font-size:12px;line-height:20px;color:#3e56c6;white-space:nowrap}
+.case strong{display:block;font-size:13px;font-weight:650;line-height:20px}
+.case small{display:block;font-size:12px;color:var(--muted)}
+.case[aria-current=true]{background:var(--soft)}
+.now{flex:none;height:250px;display:flex;flex-direction:column;border-top:1px solid var(--line);padding:12px 16px 14px;background:#fafbfd}
+.now .top{height:24px;display:flex;align-items:center;gap:8px;flex:none}
+.now .top b{color:#3e56c6;white-space:nowrap}.now .top span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .body{flex:1;min-height:0;overflow:auto;font-size:13px;scrollbar-width:thin}
+.now p{color:#40546b;margin-top:2px}
+.now ol{padding-left:18px;margin-top:7px}.now li{margin-top:2px}
+.btns{flex:none;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin-top:10px}
+.btns button{min-height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:13px}
+.btns button:disabled{opacity:.4;cursor:default}
+#again{background:var(--blue);border-color:var(--blue);color:#fff}
+main{min-width:0;position:relative}
+iframe{width:100%;height:100%;border:0;display:block}
+#err{position:absolute;inset:0;display:grid;place-items:center;background:#fff;font-weight:600}
+#err[hidden]{display:none}
+@media (max-width:900px){body{grid-template-columns:1fr;grid-template-rows:auto 100vh;height:auto}aside{height:70vh;border:0}}
+</style>
+</head>
+<body>
+<aside>
+  <header><h1>투자 점검 시연</h1><span class="tag">예시 기록이에요. 실제 기록이 아니에요.</span></header>
+  <nav id="list" aria-label="케이스"></nav>
+  <section class="now" aria-live="polite">
+    <div class="top"><b id="no"></b><span id="stock"></span></div>
+    <div class="body"><p id="situation"></p><ol id="tasks"></ol></div>
+    <div class="btns"><button id="prev">← 이전</button><button id="again">처음부터</button><button id="next">다음 →</button></div>
+  </section>
+</aside>
+<main><iframe id="view" title="투자 점검 화면"></iframe><p id="err" role="alert" hidden></p></main>
+<script src="/journal/demo.js"></script>
+</body>
+</html>
