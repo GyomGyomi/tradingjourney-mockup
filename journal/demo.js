@@ -3,9 +3,17 @@
 (() => {
   const $ = s => document.querySelector(s), el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls || '' });
   let cases = [], now = -1, busy = false;
+  // 휴대폰: 케이스 목록과 안내를 위쪽 단추로 여닫는다 (넓은 화면에서는 늘 보인다)
+  function sheet(v) {
+    document.body.dataset.sheet = v || '';
+    $('#openlist').setAttribute('aria-expanded', v === 'list'); $('#openguide').setAttribute('aria-expanded', v === 'guide');
+    if (v === 'list') document.querySelector('.case[aria-current=true]')?.scrollIntoView({ block: 'center' });
+  }
+  $('#openlist').onclick = () => sheet(document.body.dataset.sheet === 'list' ? '' : 'list');
+  $('#openguide').onclick = () => sheet(document.body.dataset.sheet === 'guide' ? '' : 'guide');
 
   async function ask(method, path) {
-    const r = await fetch(path, { method }).catch(() => { throw Error('시연이 꺼져 있어요. demo_start.bat을 다시 실행하세요.'); });
+    const r = await fetch(path, { method }).catch(e => { throw window.demoFetch ? e : Error('시연이 꺼져 있어요. demo_start.bat을 다시 실행하세요.'); });
     const d = await r.json();
     if (!r.ok) throw Error(d.error);
     return d;
@@ -18,7 +26,8 @@
     const c = cases[i];
     try {
       await ask('POST', `/demo/open/${c.no}`);
-      now = i;
+      now = i; sheet('');
+      $('#barname').textContent = `${c.no} ${c.label}`;
       $('#err').hidden = true;
       $('#no').textContent = c.no; $('#stock').textContent = c.no.startsWith('L-') ? c.label : `임시 종목: ${c.stock}`; $('#stock').title = c.stock;
       $('#situation').textContent = c.situation;
@@ -37,6 +46,7 @@
   const fromHash = () => Math.max(0, cases.findIndex(c => c.no === decodeURIComponent(location.hash.slice(1))));
   addEventListener('hashchange', () => open(fromHash()));
 
+  if (window.demoFetch) fail(Error('목업을 준비하고 있어요. 처음에는 조금 걸려요.'));   // 브라우저 안에서 돌리는 사본 (scripts/demo_public/docs)
   ask('GET', '/demo/cases').then(d => {
     for (const g of d.groups) {
       $('#list').append(el('h2', g.name));

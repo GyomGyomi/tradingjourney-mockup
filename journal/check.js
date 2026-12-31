@@ -4,7 +4,7 @@
 (() => {
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const NAV = [['today', '오늘의 점검'], ['queue', '전체 점검'], ['memory', '투자 기억'], ['accounts', '계좌 · 이체'], ['settings', '설정']];
+  const NAV = [['today', '오늘의 점검', '오늘'], ['queue', '전체 점검', '전체'], ['memory', '투자 기억', '기억'], ['accounts', '계좌 · 이체', '계좌'], ['settings', '설정', '설정']];
   const PAGE = 60;
   const S = { today: null, key: null, talk: null, skip: new Set(), hash: null, stale: null, draft: '', err: '', busy: false,
     tab: '전체', find: '', show: PAGE, hist: null, mem: null, memList: null, memQ: '', acct: null, tr: null, past: null, offer: null };
@@ -51,14 +51,15 @@
   function nav() {
     $('#preset').textContent = S.today && route().v !== 'accounts' ? `프리셋: ${S.today.preset}` : '';   // 계좌 화면에는 고르는 칸이 있다
     const v = route().v, t = S.today, n = { today: t?.deck.length, queue: t ? t.cards.length : 0, accounts: t ? t.transfers.candidates + t.transfers.waiting : 0 };
-    $('#nav').innerHTML = NAV.map(([k, name]) => `<a href="#${k}" ${(v === 'talk' || v === 'past' ? 'today' : v) === k ? 'aria-current="page"' : ''}>${name}${n[k] ? `<b class="num ${k === 'accounts' ? 'red' : ''}">${n[k]}</b>` : ''}</a>`).join('');
+    $('#nav').innerHTML = NAV.map(([k, name, short]) => `<a href="#${k}" aria-label="${name}" ${(v === 'talk' || v === 'past' ? 'today' : v) === k ? 'aria-current="page"' : ''}><span class="wide">${name}</span><span class="short">${short}</span>${n[k] ? `<b class="num ${k === 'accounts' ? 'red' : ''}">${n[k]}</b>` : ''}</a>`).join('');
   }
   const top = (title, right = '') => { const d = new Date(); return `<header class="top"><div><small>${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</small><h1>${esc(title)}</h1></div><div class="row">${right}</div></header>`; };
   const freeBtn = () => `<button class="btn light" data-a="free">${S.today?.free_session ? '쓰던 자유 기록 이어 쓰기' : '+ 자유 기록'}</button>`;
 
   async function refresh() { S.today = await api('GET', '/interview/today'); }
+  const narrow = () => matchMedia('(max-width:900px)').matches;
   async function go() {
-    const r = route();
+    const r = route(), moved = S.at !== location.hash; S.at = location.hash;
     try {
       if (!S.today || r.v !== 'talk') await refresh();
       if (r.v === 'talk') { if (S.talk?.id !== r.id) setTalk(await api('GET', `/interview/sessions/${r.id}`)); }
@@ -68,12 +69,19 @@
       if (r.v === 'queue' && S.tab === '끝냄' && !S.hist) await loadHistory();
     } catch (e) { $('#main').innerHTML = top('투자 점검') + `<section class="panel pad"><p class="err">${esc(e.message)}</p><div><button class="btn" data-a="retry">다시 불러오기</button></div></section>`; nav(); return; }
     draw();
+    if (moved && r.v !== 'talk') { scrollTo(0, 0); if (narrow() && r.v === 'memory' && r.id) $('.split>.panel:last-child').scrollIntoView(); }   // 휴대폰은 페이지가 통째로 스크롤된다
   }
   function draw() {
     const v = route().v; nav();
     $('#main').innerHTML = ({ today: deckHTML, talk: talkHTML, past: pastHTML, queue: queueHTML, memory: memoryHTML, accounts: accountsHTML, settings: settingsHTML })[v]();
     if (v === 'today') bindSwipe();
-    if (v === 'talk' || v === 'past') { const b = $('.chatbody'); if (b) b.scrollTop = b.scrollHeight; const t = $('#say'); if (t && v === 'talk' && S.talk.question && !S.talk.question.options.length) t.focus(); }
+    if (v === 'talk' || v === 'past') { const b = $('.chatbody'); if (b) b.scrollTop = b.scrollHeight; const t = $('#say'); if (t && v === 'talk' && S.talk.question && !S.talk.question.options.length) t.focus({ preventScroll: true }); if (narrow()) showLast(); }
+  }
+  function showLast() {   // 휴대폰: 마지막 질문과 답 칸을 같이 보인다. 다 안 들어가면 질문을 먼저 보인다
+    const foot = $('.chatfoot'), q = [...document.querySelectorAll('.chatbody .msg:not(.me)')].pop();
+    if (!foot) { scrollTo(0, 0); return; }
+    foot.scrollIntoView({ block: 'end' });
+    if (q && q.getBoundingClientRect().top < 8) q.scrollIntoView({ block: 'start' });
   }
 
   // ---------- 오늘의 카드 ----------
@@ -336,7 +344,7 @@
   }
   function queueHTML() {
     const n = Object.fromEntries(Object.entries(TABS).map(([k, fn]) => [k, S.today.cards.filter(fn).length]));
-    return top('전체 점검', (S.today.past ? '<button class="btn" data-a="past">지난 기록 적기</button>' : '') + freeBtn()) + `<section class="panel pad" style="flex:1"><div class="row" style="margin-bottom:13px"><div class="seg" role="group" aria-label="묶음" style="flex:0 1 520px">${Object.keys(TABS).map(k => `<button data-a="tab" data-v="${k}" aria-pressed="${S.tab === k}" class="${k !== '끝냄' && !n[k] ? 'zero' : ''}">${k}${k === '끝냄' ? '' : `<small class="num">${n[k]}</small>`}</button>`).join('')}</div><span class="sp"></span><input type="search" id="find" value="${esc(S.find)}" placeholder="종목 찾기" aria-label="종목 찾기" style="width:220px"></div><div class="grid2 scroll fade" id="qlist" style="flex:1">${queueList()}</div></section>`;
+    return top('전체 점검', (S.today.past ? '<button class="btn" data-a="past">지난 기록 적기</button>' : '') + freeBtn()) + `<section class="panel pad" style="flex:1"><div class="row qhead" style="margin-bottom:13px"><div class="seg" role="group" aria-label="묶음" style="flex:0 1 520px">${Object.keys(TABS).map(k => `<button data-a="tab" data-v="${k}" aria-pressed="${S.tab === k}" class="${k !== '끝냄' && !n[k] ? 'zero' : ''}">${k}${k === '끝냄' ? '' : `<small class="num">${n[k]}</small>`}</button>`).join('')}</div><span class="sp"></span><input type="search" id="find" value="${esc(S.find)}" placeholder="종목 찾기" aria-label="종목 찾기" style="width:220px"></div><div class="grid2 scroll fade" id="qlist" style="flex:1">${queueList()}</div></section>`;
   }
 
   // ---------- 투자 기억 ----------
@@ -386,7 +394,7 @@
     return top('계좌 · 이체', `<label class="row sub">프리셋 <select id="presetsel" style="width:170px">${S.presets.presets.map(p => `<option ${p.name === S.presets.active ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><button class="btn primary" data-a="moveform">+ 주식 이체 적기</button>`)
       + `<div class="split accts"><section class="panel pad"><div class="head"><h2>계좌 <span class="sub num">${A.accounts.length}개</span></h2><button class="btn small light" data-a="acctform">+ 계좌 등록</button></div><div class="scroll fade" style="flex:1;padding-bottom:24px">${A.accounts.map(acctHTML).join('') || none('계좌가 없어요. 계좌를 등록하세요.')}</div></section>
       <div class="right">${cs.length ? `<section class="panel pad" style="flex:0 1 auto;max-height:45%"><div class="head"><h2>옮긴 주식인가요? <span class="sub num">${cs.length}건</span></h2>${bulkOf(cs).length > 1 ? `<button class="btn small light" data-a="bulk">${bulkOf(cs).length}종목 한 번에 적기</button>` : ''}</div><div class="scroll">${cs.map(candHTML).join('')}</div></section>` : ''}
-      <section class="panel pad" style="flex:1"><div class="head"><h2>주식 이체 <span class="sub num">${ts.length}건</span></h2><span class="sub">이체는 매매가 아니에요. 평균단가와 산 이유가 그대로 따라가요.</span></div><div class="scroll fade tablewrap" style="flex:1;padding-bottom:24px">${ts.length ? `<table><thead><tr><th>상태</th><th>종목</th><th>옮긴 계좌</th><th class="r">수량</th><th class="r">평균단가</th><th></th></tr></thead><tbody>${ts.slice(0, S.moveShow || max).map(moveRow).join('')}</tbody></table>${ts.length > (S.moveShow || max) ? '<button class="btn wide" data-a="moremoves" style="margin-top:10px">더 보기</button>' : ''}` : none('적은 이체가 없어요.')}</div></section></div></div>`;
+      <section class="panel pad" style="flex:1"><div class="head"><h2>주식 이체 <span class="sub num">${ts.length}건</span></h2><span class="sub">이체는 매매가 아니에요. 평균단가와 산 이유가 그대로 따라가요.</span></div><div class="scroll fade tablewrap" style="flex:1;padding-bottom:24px">${ts.length ? `<table class="xfer"><thead><tr><th>상태</th><th>종목</th><th>옮긴 계좌</th><th class="r">수량</th><th class="r">평균단가</th><th></th></tr></thead><tbody>${ts.slice(0, S.moveShow || max).map(moveRow).join('')}</tbody></table>${ts.length > (S.moveShow || max) ? '<button class="btn wide" data-a="moremoves" style="margin-top:10px">더 보기</button>' : ''}` : none('적은 이체가 없어요.')}</div></section></div></div>`;
   }
   async function reloadAccounts() { await Promise.all([loadAccounts(), refresh()]); draw(); }
 

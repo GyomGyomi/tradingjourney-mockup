@@ -28,6 +28,7 @@ h1,h2,h3,p{margin:0}
 .nav{display:flex;gap:5px;flex-direction:column}
 .nav a{display:flex;align-items:center;gap:11px;padding:12px 11px;color:#b7c6d7;border-radius:9px;font-size:13.5px;font-weight:600}
 .nav a[aria-current=page]{background:#29445f;color:#fff}
+.nav .short{display:none}
 .nav a:hover{background:#233c54}
 .nav a b{margin-left:auto;min-width:22px;padding:0 6px;border-radius:11px;background:#3d5876;color:#fff;font-size:11px;text-align:center;line-height:20px;white-space:nowrap}
 .nav a b.red{background:#d14a59}
@@ -177,9 +178,11 @@ dialog::backdrop{background:rgba(16,30,48,.45)}
 @media (max-width:900px){
 .app{display:block;height:auto}.main{height:auto;min-height:100vh;padding:16px 14px 90px}
 .sidebar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:6px 8px}.brand,.side-foot{display:none}
-.nav{flex-direction:row}.nav a{flex:1;justify-content:center;padding:9px 2px;font-size:12px;gap:4px}
+.nav{flex-direction:row}.nav a{flex:1;justify-content:center;padding:12px 2px;font-size:13.5px;gap:5px;white-space:nowrap}.nav a b{margin-left:0;min-width:18px;padding:0 5px}.nav .wide{display:none}.nav .short{display:inline}
 .work,.split,.split.accts{grid-template-columns:minmax(0,1fr);flex:none}.stats{grid-template-columns:repeat(2,1fr)}
-.metric{grid-template-columns:repeat(2,1fr)}.stack{min-height:380px}.scroll{overflow:visible}.fade{mask-image:none}.chatbody{min-height:240px}.set{flex-direction:column;align-items:stretch}.set .seg{width:auto}.cols{grid-template-columns:1fr}
+.metric{grid-template-columns:repeat(2,1fr)}.stack{min-height:380px}.scroll{overflow:visible}.fade{mask-image:none}.chatbody{min-height:0;padding:15px 14px}.chatfoot{padding:13px 14px;scroll-margin-bottom:70px}.msg{scroll-margin-top:8px}.split>.panel{scroll-margin-top:12px}#memlist{max-height:250px;overflow:auto}.tools{flex-wrap:wrap}.tools .link{min-height:36px}.qhead{flex-direction:column;align-items:stretch}.qhead>*{flex:none!important;width:100%!important}.qhead .sp{display:none}
+.xfer,.xfer tbody{display:block}.xfer thead{display:none}.xfer tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.xfer td{border:0;padding:0}.xfer td:nth-child(3){flex:1 0 100%}.xfer td:nth-child(4):before{content:"수량 "}.xfer td:nth-child(5):before{content:"평균단가 "}.xfer td:last-child{margin-left:auto}
+.set{flex-direction:column;align-items:stretch}.set .seg{width:auto}.cols{grid-template-columns:1fr}
 .tablewrap{overflow-x:auto}.choices.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.top{flex-wrap:wrap}.seg{overflow-x:auto}
 }
 </style>
